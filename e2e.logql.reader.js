@@ -725,8 +725,13 @@ _it('binary: paren-wrapped expression equals unwrapped', async () => {
     ])
     expect(r1.data.data.result.length).toBeGreaterThan(0)
     expect(r1.data.data.result.length).toEqual(r2.data.data.result.length)
+    // On a cluster the shards' partial sums arrive in any order, so the same
+    // sum can differ in its last digits: compare values to 5 decimals, as the
+    // other binary tests do.
     for (let i = 0; i < r1.data.data.result.length; i++) {
-        expect(r1.data.data.result[i].values).toEqual(r2.data.data.result[i].values)
+        const [v1, v2] = [r1.data.data.result[i].values, r2.data.data.result[i].values]
+        expect(v1.map(([t]) => t)).toEqual(v2.map(([t]) => t))
+        v1.forEach(([, v], j) => expect(parseFloat(v)).toBeCloseTo(parseFloat(v2[j][1]), 5))
     }
 }, ['push logs http'])
 
