@@ -209,7 +209,7 @@ const compare = (m, baseline, from, to) => {
  * oracle.resultSpans(). The query's sample and exemplars hints apply.
  * @param query {Object} the case AST, with metrics
  * @param all {Object[]} from oracle.dataset()
- * @param opts {{from: number, to: number, step: number, instant?: boolean, rounds?: number, pushes?: number}}
+ * @param opts {{from: number, to: number, step: number, instant?: boolean, rounds: number, pushes?: number}}
  */
 const metrics = (query, all, opts) => {
   const m = query.metrics

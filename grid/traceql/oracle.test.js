@@ -720,7 +720,7 @@ describe('traceql oracle on hand-checked results', () => {
   })
   for (const run of all) {
     it(run.name, () => {
-      const got = oracle.search(run.ast, spans, run)
+      const got = oracle.search(run.ast, spans, { ...run, rounds: 3 })
       if (EXPECTED[run.id] && EXPECTED[run.id].error) return expect(got).toEqual(EXPECTED[run.id])
       const spss = run.spss || oracle.DEFAULT_SPSS
       const spanset = (e) => ({ spans: e[0], matched: e[1], attributes: e[2] || {}, selected: e[3] || {} })
@@ -744,7 +744,7 @@ describe('traceql oracle on hand-checked results', () => {
 describe('traceql oracle rules', () => {
   const sel = (selector) => ({ pipeline: [{ selector }] })
   const named = (name) => ({ op: '=', lhs: { attr: 'name' }, rhs: { str: name } })
-  const opts = { from: FROM, to: FROM + seed.WINDOW, limit: 100 }
+  const opts = { from: FROM, to: FROM + seed.WINDOW, limit: 100, rounds: 3 }
 
   it('breaks start-time ties by span id and trace id, descending', () => {
     const tied = spans.map(s => ({ ...s, start: FROM + 1000 }))
@@ -764,7 +764,6 @@ describe('traceql oracle rules', () => {
   it('resolves ancestry up to 2^rounds spans deep', () => {
     const chain = (n) => ({ op: '=', lhs: { attr: '.chain' }, rhs: { str: String(n) } })
     const desc = (n) => ({ pipeline: [{ spansetOp: '>>', lhs: { selector: chain(n) }, rhs: { selector: chain(n) } }] })
-    expect(oracle.ROUNDS).toEqual(3)
     expect(oracle.search(desc(8), spans, opts)).toHaveLength(1)
     expect(oracle.search(desc(9), spans, opts)[0].matched).toEqual(7)
     expect(oracle.search(desc(9), spans, { ...opts, rounds: 4 })[0].matched).toEqual(8)
@@ -1008,7 +1007,7 @@ describe('traceql metrics oracle on hand-checked results', () => {
   })
   for (const run of all) {
     it(run.name, () => {
-      const got = metrics(run.ast, spans, run)
+      const got = metrics(run.ast, spans, { ...run, rounds: 3 })
       const want = EXPECTED_METRICS[run.id]
       if (want.error) return expect(got).toEqual(want)
       const byKey = Object.fromEntries(got.map(s => [labelKey(s.labels), s]))
@@ -1037,7 +1036,7 @@ describe('traceql metrics oracle on hand-checked results', () => {
 
 describe('traceql metrics oracle rules', () => {
   const desc = require('./cases.json').metrics.find(c => c.id === 'm_fn_count_over_time').ast
-  const opts = { from: FROM, to: FROM + seed.WINDOW, step: 60000 }
+  const opts = { from: FROM, to: FROM + seed.WINDOW, step: 60000, rounds: 3 }
   it('interpolates quantiles between ranks', () => {
     const q = (p) => metrics({ ...desc, metrics: { fn: 'quantile_over_time', attr: 'duration', q: p } }, spans, opts)[0].samples
     expect(Object.values(q(0.5))[0]).toBeCloseTo(0.045, 12)
@@ -1178,7 +1177,7 @@ describe('traceql autocomplete oracle on hand-checked results', () => {
   })
   for (const run of all) {
     it(run.name, () => {
-      const got = autocomplete(run.ast, spans, run)
+      const got = autocomplete(run.ast, spans, { ...run, rounds: 3 })
       const want = EXPECTED_AUTOCOMPLETE[run.id]
       if (want.error) return expect(got).toEqual(want)
       if (want.superset) return expect(got).toEqual({ values: [...want.superset].sort(), superset: true })
@@ -1188,7 +1187,7 @@ describe('traceql autocomplete oracle on hand-checked results', () => {
 })
 
 describe('traceql autocomplete oracle rules', () => {
-  const opts = { from: FROM, to: FROM + seed.WINDOW }
+  const opts = { from: FROM, to: FROM + seed.WINDOW, rounds: 3 }
   const mixed = { op: '=', lhs: { attr: '.shape' }, rhs: { str: 'mixed' } }
   const desc = { pipeline: [{ spansetOp: '>>', lhs: { selector: mixed }, rhs: { selector: null } }] }
   it('reads every span only without a selector or for a lone {}', () => {

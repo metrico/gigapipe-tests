@@ -6,10 +6,6 @@ const { canonicalScalar, canonicalField } = require('./ast')
 
 const DEFAULT_SPSS = 3
 
-// ROUNDS is the ancestry round limit of the e2e stack: ancestry resolves up
-// to 2^ROUNDS spans deep.
-const ROUNDS = 3
-
 // GROUPED is the result of a query with a spanset operator over grouped
 // spansets: gigapipe rejects it before evaluation.
 const GROUPED = { error: 'spanset operators are not supported for multiple spansets per trace. consider using coalesce()' }
@@ -671,9 +667,10 @@ const newestFirst = (a, b) => b.start - a.start || (a.spanId < b.spanId ? 1 : a.
  * @param pipeline {Object[]} the pipeline of the case AST
  * @param all {Object[]} from dataset(); with opts.pushes only the spans of
  *   the first `pushes` ingest batches count
- * @param opts {{from: number, to: number, rounds?: number, pushes?: number}}
+ * @param opts {{from: number, to: number, rounds: number, pushes?: number}}
  */
-const resultSpansets = (pipeline, all, { from, to, rounds = ROUNDS, pushes }) => {
+const resultSpansets = (pipeline, all, { from, to, rounds, pushes }) => {
+  if (!Number.isInteger(rounds) || rounds < 1) throw new Error(`oracle: rounds must be a positive integer, got ${rounds}`)
   const spans = pushes === undefined ? all : all.filter(s => s.push < pushes)
   const inRange = spans.filter(s => s.start > from && s.start <= to)
   const ctx = { spans, byId: new Map(spans.map(s => [`${s.traceId}/${s.spanId}`, s])), reach: reachable(spans), rounds }
@@ -750,7 +747,7 @@ const attributeValue = ({ type, value, text }) => {
  * (ties by trace id, descending).
  * @param query {Object} the case AST
  * @param all {Object[]} from dataset()
- * @param opts {{from: number, to: number, limit: number, spss?: number, rounds?: number, pushes?: number}}
+ * @param opts {{from: number, to: number, limit: number, spss?: number, rounds: number, pushes?: number}}
  */
 const search = (query, all, opts) => {
   const { limit, spss = DEFAULT_SPSS } = opts
@@ -782,4 +779,4 @@ const search = (query, all, opts) => {
   })
 }
 
-module.exports = { DEFAULT_SPSS, ROUNDS, GROUPED, SELECT_ERROR, SPAN_NAME, dataset, matches, resultSpans, search, durationNs, goDuration, needsWholeTrace }
+module.exports = { DEFAULT_SPSS, GROUPED, SELECT_ERROR, SPAN_NAME, dataset, matches, resultSpans, search, durationNs, goDuration, needsWholeTrace }

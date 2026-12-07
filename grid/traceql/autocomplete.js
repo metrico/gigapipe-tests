@@ -41,7 +41,7 @@ const suggestions = (spans, tag) => {
  * oracle.resultSpans(). values are sorted and cut to limit.
  * @param query {Object} the case AST
  * @param all {Object[]} from oracle.dataset()
- * @param opts {{from: number, to: number, tag?: string, limit?: number, rounds?: number, pushes?: number}}
+ * @param opts {{from: number, to: number, tag?: string, limit?: number, rounds: number, pushes?: number}}
  */
 const autocomplete = (query, all, opts) => {
   const { from, to, tag, limit, pushes } = opts

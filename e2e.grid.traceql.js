@@ -13,6 +13,14 @@ const { runs, metricsRuns, autocompleteRuns } = require('./grid/traceql/cases')
 const { fromResponse, diff, names, fromMetricsResponse, metricsDiff, fromAutocompleteResponse, autocompleteDiff } = require('./grid/traceql/compare')
 const client = require('./grid/traceql/client')
 
+// ROUNDS is the server's ancestry round limit, which the gigapipe Makefile
+// sets for both the server and this suite: ancestry resolves up to 2^ROUNDS
+// spans deep.
+const ROUNDS = Number(process.env.GIGAPIPE_TRACEQL_ANCESTRY_ROUNDS)
+if (!Number.isInteger(ROUNDS) || ROUNDS < 1) {
+  throw new Error('grid traceql: set GIGAPIPE_TRACEQL_ANCESTRY_ROUNDS to the server\'s ancestry rounds')
+}
+
 const TEST_ID = `${testID}_grid_traceql`
 const PREFIX = ('7ace' + BigInt(testID.substring(2)).toString(16)).padEnd(24, '0').substring(0, 24)
 const SLOT = Number(BigInt(testID.substring(2)) % BigInt(seed.SLOTS))
@@ -28,17 +36,17 @@ const seeded = (pushes) => pushes === BATCHES.length ? 'grid traceql: seed' : `g
 
 const check = async (run) => {
   const got = fromResponse(await client.search(run), NAMES)
-  return diff(got, oracle.search(run.ast, SPANS, run))
+  return diff(got, oracle.search(run.ast, SPANS, { ...run, rounds: ROUNDS }))
 }
 
 const checkMetrics = async (run) => {
   const got = fromMetricsResponse(await client.metrics(run), run.kind)
-  return metricsDiff(got, metrics(run.ast, SPANS, run), { kind: run.kind, step: run.step, from: FROM, names: NAMES })
+  return metricsDiff(got, metrics(run.ast, SPANS, { ...run, rounds: ROUNDS }), { kind: run.kind, step: run.step, from: FROM, names: NAMES })
 }
 
 const checkAutocomplete = async (run) => {
   const got = fromAutocompleteResponse(await client.autocomplete(run), run.tag === undefined)
-  return autocompleteDiff(got, autocomplete(run.ast, SPANS, run))
+  return autocompleteDiff(got, autocomplete(run.ast, SPANS, { ...run, rounds: ROUNDS }))
 }
 
 let prev
