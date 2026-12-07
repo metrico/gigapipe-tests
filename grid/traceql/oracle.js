@@ -515,14 +515,14 @@ const groupBy = (expr, sets) => {
 // coalesce merges the spansets of each trace into one without attributes.
 const coalesce = (sets) => spansetsOf(sets.flatMap(ss => ss.spans))
 
-// referencesSpan reports whether a field expression reads an attribute.
-const referencesSpan = (f) => f.attr !== undefined ||
-  [f.paren, f.expr, f.lhs, f.rhs].some(x => x !== undefined && referencesSpan(x))
+// readsAttribute reports whether a field expression reads an attribute.
+const readsAttribute = (f) => f.attr !== undefined ||
+  [f.paren, f.expr, f.lhs, f.rhs].some(x => x !== undefined && readsAttribute(x))
 
 // checkGroupBys throws Invalid for a by() that reads no attribute.
 const checkGroupBys = (elements) => {
   for (const e of elements) {
-    if (e.groupBy !== undefined && !referencesSpan(e.groupBy)) {
+    if (e.groupBy !== undefined && !readsAttribute(e.groupBy)) {
       throw new Invalid(`grouping field expressions must reference the span: by(${canonicalField(e.groupBy)})`)
     }
     for (let x = e; x !== undefined; x = x.paren) {
