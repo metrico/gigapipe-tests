@@ -35,9 +35,10 @@ _it('traceql metrics: initialize', async () => {
   await new Promise(resolve => setTimeout(resolve, 1000))
 })
 
+// Queries start a step before the first seeded span, so no span sits on a bound.
 const metricsGet = async (path, q, extra) => {
   const req = 'http://' + clokiExtUrl + path +
-    `?start=${Math.floor(start / 1000)}&end=${Math.floor(end / 1000) + 60}` +
+    `?start=${Math.floor(start / 1000) - 60}&end=${Math.floor(end / 1000) + 60}` +
     `&q=${encodeURIComponent(q)}` + (extra || '')
   const res = await axiosGet(req, { headers })
   return res.data.series
