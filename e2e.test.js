@@ -4,9 +4,12 @@ const yaml = require('yaml')
 require('./e2e.writer')
 require('./e2e.logql.reader')
 require('./e2e.tempo.reader')
+require('./e2e.otlp.peer')
 require('./e2e.prom.reader')
 require('./e2e.misc')
 require('./e2e.traceql')
+require('./e2e.otlp.pprof')
+require('./e2e.otlp.pprof.labels')
 require('./e2e.traceql.metrics')
 
 const checkAlertConfig = async () => {
