@@ -62,13 +62,16 @@ _it('otlp traces: should not file a client span under its callee', async () => {
 
 // The trace view re-derives each span's service when serving a trace by id. It
 // must agree with search: the client span shows under the caller, and still
-// carries peer.service naming the callee.
+// carries peer.service naming the callee. As in Tempo, service.name lives on
+// the resource, not in the span's own attributes.
 _it('otlp traces: should show a client span under its own service in the trace view', async () => {
   const res = await axiosGet(`http://${clokiExtUrl}/tempo/api/traces/${peerTraceId.toUpperCase()}`,
     { headers: { 'X-Scope-OrgID': '1' } })
-  const span = res.data.resourceSpans[0].instrumentationLibrarySpans[0].spans[0]
-  const attr = (key) => (span.attributes.find(a => a.key === key) || { value: {} }).value.stringValue
+  const resourceSpans = res.data.resourceSpans[0]
+  const span = resourceSpans.instrumentationLibrarySpans[0].spans[0]
+  const attr = (attrs, key) => ((attrs || []).find(a => a.key === key) || { value: {} }).value.stringValue
   expect(span.serviceName).toBe(caller)
-  expect(attr('service.name')).toBe(caller)
-  expect(attr('peer.service')).toBe(callee)
+  expect(attr(resourceSpans.resource.attributes, 'service.name')).toBe(caller)
+  expect(attr(span.attributes, 'service.name')).toBeUndefined()
+  expect(attr(span.attributes, 'peer.service')).toBe(callee)
 }, ['otlp traces: should push a client span naming its callee'])

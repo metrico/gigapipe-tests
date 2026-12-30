@@ -196844,30 +196844,6 @@ exports[`should read otlp 1`] = `
 Object {
   "attributes": Array [
     Object {
-      "key": "service.name",
-      "value": Object {
-        "stringValue": "testSvc",
-      },
-    },
-    Object {
-      "key": "telemetry.sdk.language",
-      "value": Object {
-        "stringValue": "nodejs",
-      },
-    },
-    Object {
-      "key": "telemetry.sdk.name",
-      "value": Object {
-        "stringValue": "opentelemetry",
-      },
-    },
-    Object {
-      "key": "telemetry.sdk.version",
-      "value": Object {
-        "stringValue": "0.25.0",
-      },
-    },
-    Object {
       "key": "testId",
       "value": Object {
         "stringValue": "__TEST__",
