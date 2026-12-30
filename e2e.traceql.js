@@ -174,3 +174,45 @@ _it("traceql: hammering aggregators", async () => {
 
     }
 }, ["traceql: initialize"])
+
+const anchorSpans = [
+    { suffix: 'a01', name: 'GET /api', note: 'single' },
+    { suffix: 'a02', name: 'GET', note: 'single' },
+    { suffix: 'a03', name: 'POST', note: 'line1\nline2' }
+]
+
+_it("traceql: anchor regex initialize", async () => {
+    const traces = anchorSpans.map((s, i) => ({
+        id: ('0000000000000000' + (i + 1)).substr(-16),
+        traceId: tracePrefix + s.suffix,
+        timestamp: (start + 1000 * (i + 1)) + '000',
+        duration: '1000',
+        name: s.name,
+        tags: { anchorId: testID, note: s.note },
+        localEndpoint: { serviceName: 'anchor script' }
+    }))
+    await axiosPost('http://' + clokiWriteUrl + "/tempo/spans", JSON.stringify(traces), {
+        headers: { 'Content-Type': 'application/json', 'X-Scope-OrgID': '2' }
+    })
+    await new Promise(f => setTimeout(f, 1000))
+})
+
+const itShouldMatchTraces = (name, q, suffixes) => {
+    _it(`traceql: anchor regex ${name}`, async () => {
+        const req = 'http://' + clokiExtUrl + '/api/search' +
+            `?start=${Math.floor(start / 1000)}&end=${Math.floor(end / 1000)}` +
+            `&q=${encodeURIComponent(q)}&limit=20`
+        const res = await axiosGet(req, {headers: {'X-Scope-OrgID': '2'}})
+        const got = res.data.traces.map(t => t.traceID.substring(29)).sort()
+        expect(got).toEqual(suffixes)
+    }, ["traceql: anchor regex initialize"])
+}
+
+itShouldMatchTraces('=~ matches the whole name',
+    `{.anchorId="${testID}" && name=~"GET"}`, ['a02'])
+itShouldMatchTraces('=~ with wildcard',
+    `{.anchorId="${testID}" && name=~"GET.*"}`, ['a01', 'a02'])
+itShouldMatchTraces('!~ keeps partial matches',
+    `{.anchorId="${testID}" && name!~"GET"}`, ['a01', 'a03'])
+itShouldMatchTraces('. matches newlines',
+    `{.anchorId="${testID}" && .note=~"line1.*"}`, ['a03'])

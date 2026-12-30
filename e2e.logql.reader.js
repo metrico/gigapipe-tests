@@ -738,3 +738,33 @@ _it ('sum by absent label', async () => {
 
 _itShouldStdReq('json corrupted message', `{test_id="${testID}"} | json`)
 
+
+const anchorID = `${testID}_ANCHOR`
+
+_it('anchor regex: push logs', async () => {
+    let points = createPoints(anchorID, 1, start, end, { service: 'load-generator' }, {})
+    points = createPoints(anchorID, 1, start, end, { service: 'ad' }, points)
+    await sendPoints(`http://${clokiWriteUrl}`, points)
+    await new Promise(resolve => setTimeout(resolve, 4000))
+})
+
+const itShouldMatchServices = (name, req, services) => {
+    _it(`anchor regex: ${name}`, async () => {
+        const resp = await runRequest(req)
+        const got = [...new Set(resp.data.data.result.map(s => s.stream.service))].sort()
+        expect(got).toEqual(services)
+    }, ['anchor regex: push logs'])
+}
+
+itShouldMatchServices('selector =~ matches the whole value',
+    `{test_id="${anchorID}", service=~"ad"}`, ['ad'])
+itShouldMatchServices('selector !~ keeps partial matches',
+    `{test_id="${anchorID}", service!~"ad"}`, ['load-generator'])
+itShouldMatchServices('selector =~ with wildcards',
+    `{test_id="${anchorID}", service=~".*ad.*"}`, ['ad', 'load-generator'])
+itShouldMatchServices('label filter =~ matches the whole value',
+    `{test_id="${anchorID}"} | service=~"ad"`, ['ad'])
+itShouldMatchServices('label filter !~ keeps partial matches',
+    `{test_id="${anchorID}"} | service!~"ad"`, ['load-generator'])
+itShouldMatchServices('label filter =~ with wildcards',
+    `{test_id="${anchorID}"} | service=~".*ad.*"`, ['ad', 'load-generator'])

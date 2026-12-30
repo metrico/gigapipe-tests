@@ -287,3 +287,52 @@ _it('should read prometheus style series 3', async () => {
         throw e
     }
 }, ['should send datadog metrics'])
+
+const anchorID = `${testID}_ANCHOR`
+
+_it('anchor regex: push metrics', async () => {
+    const {pushTimeseries} = require('prometheus-remote-write')
+    const fetch = require('node-fetch')
+    const ts = []
+    for (const service of ['load-generator', 'ad']) {
+        for (let i = start; i < end; i += 15000) {
+            ts.push({
+                labels: { __name__: 'anchor_metric', test_id: anchorID, service },
+                samples: [{ value: 1, timestamp: i }]
+            })
+        }
+    }
+    const res = await pushTimeseries(ts, {
+        url: `http://${clokiWriteUrl}/api/v1/prom/remote/write`,
+        fetch: (input, opts) => {
+            opts.headers['X-Scope-OrgID'] = '1'
+            opts.headers['X-Shard'] = shard
+            opts.headers = { ...opts.headers, ...extraHeaders }
+            return fetch(input, opts)
+        }
+    })
+    expect(res.status).toEqual(204)
+    await new Promise(f => setTimeout(f, 2000))
+})
+
+const itShouldMatchMetricServices = (name, query, services) => {
+    _it(`anchor regex: ${name}`, async () => {
+        const fd = new URLSearchParams()
+        fd.append('query', query)
+        fd.append('end', Math.floor(end / 1000 + 1))
+        fd.append('start', Math.floor(start / 1000))
+        fd.append('step', '15s')
+        const res = await axios.get(`http://${clokiExtUrl}/api/v1/query_range?${fd}`, {
+            headers: { 'X-Scope-OrgID': '1', ...extraHeaders }
+        })
+        const got = [...new Set(res.data.data.result.map(r => r.metric.service))].sort()
+        expect(got).toEqual(services)
+    }, ['anchor regex: push metrics'])
+}
+
+itShouldMatchMetricServices('promql =~ matches the whole value',
+    `anchor_metric{test_id="${anchorID}", service=~"ad"}`, ['ad'])
+itShouldMatchMetricServices('promql !~ keeps partial matches',
+    `anchor_metric{test_id="${anchorID}", service!~"ad"}`, ['load-generator'])
+itShouldMatchMetricServices('promql =~ with wildcards',
+    `anchor_metric{test_id="${anchorID}", service=~".*ad.*"}`, ['ad', 'load-generator'])
