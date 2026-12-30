@@ -292,7 +292,12 @@ _it('should ws', async () => {
         await sendPoints(`http://${clokiWriteUrl}`, points)
         await new Promise(resolve => setTimeout(resolve, 1000))
     }
-    await new Promise(resolve => setTimeout(resolve, 2000))
+    // A tail sends a line on its next poll after the line is readable, so
+    // wait for all five lines rather than a fixed time, up to 15 seconds.
+    const received = () => resp.data.data.result.reduce((n, res) => n + res.values.length, 0)
+    for (let waited = 0; waited < 15000 && received() < 5; waited += 250) {
+        await new Promise(resolve => setTimeout(resolve, 250))
+    }
     ws.off('message', wsListener)
     ws.close()
     ws.terminate()
