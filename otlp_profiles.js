@@ -24,14 +24,18 @@ const ExportProfilesServiceRequest =
  */
 class Dictionary {
   constructor () {
-    // index 0 is conventionally the empty string
+    // profiles.proto requires every dictionary table to hold the zero value of
+    // its element type at index 0, so that index 0 means "not set" everywhere.
+    // Receivers built on OpenTelemetry Collector pdata v1.73.0 or later reject
+    // a request that breaks this ("location_table[0] must be the zero value").
+    // Real entries therefore start at index 1.
     this.string_table = ['']
-    this.function_table = []
-    this.location_table = []
-    this.stack_table = []
-    this.mapping_table = []
-    this.attribute_table = []
-    this.link_table = []
+    this.function_table = [{}]
+    this.location_table = [{}]
+    this.stack_table = [{}]
+    this.mapping_table = [{}]
+    this.attribute_table = [{}]
+    this.link_table = [{}]
     this._strings = { '': 0 }
     this._functions = {}
   }
@@ -85,7 +89,7 @@ class Dictionary {
    * An *unsymbolized* location: no lines, address only. gigapipe names these
    * "<mapping filename>+0x<addr>", with "@<build id>" inserted when the mapping
    * carries one. Pass opts.mappingIndex to choose the binary; it defaults to 0,
-   * which is the first mapping registered, not "no mapping".
+   * the zero entry, which means "no mapping".
    * @returns {number} location_table index
    */
   addressLocation (address, opts) {
