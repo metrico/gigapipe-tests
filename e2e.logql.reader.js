@@ -90,6 +90,11 @@ const _itShouldMatrixReq = (optsOrName, req) => {
     _it (opts.name, async () => {
         let resp = await runRequest(opts.req, opts.step, opts.start, opts.end)
         adjustMatrixResult(resp)
+        if (opts.sortSeries) {
+            // Series come in fingerprint order, which changes with the test id.
+            const key = s => JSON.stringify(Object.entries(s.metric).sort())
+            resp.data.data.result.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)
+        }
         expect(resp.data).toMatchSnapshot()
     }, ['push logs http'])
 }
@@ -711,7 +716,7 @@ _it('should read cf logs', async () => {
     expect(resp.data).toMatchSnapshot();
 }, ['should send cf logs'])
 
-_itShouldMatrixReq('topk', `topk(1, rate({test_id="${testID}"}[5s]))`)
+_itShouldMatrixReq({name: 'topk', req: `topk(1, rate({test_id="${testID}"}[5s]))`, sortSeries: true})
 
 _itShouldMatrixReq('topk + sum',
     `topk(1, sum(count_over_time({test_id="${testID}"}[5s])) by (test_id))`)
@@ -722,7 +727,7 @@ _itShouldMatrixReq('topk + unwrap',
 _itShouldMatrixReq('topk + unwrap + sum',
     `topk(1, sum(sum_over_time({test_id=~"${testID}_json"} | json f="int_val" | unwrap f [5s])) by (test_id))`)
 
-_itShouldMatrixReq('bottomk', `bottomk(1, rate({test_id="${testID}"}[5s]))`)
+_itShouldMatrixReq({name: 'bottomk', req: `bottomk(1, rate({test_id="${testID}"}[5s]))`, sortSeries: true})
 
 _itShouldMatrixReq('quantile',
     `quantile_over_time(0.5, {test_id=~"${testID}_json"} | json f="int_val" | unwrap f [5s]) by (test_id)`)
