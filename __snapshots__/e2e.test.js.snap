@@ -13251,7 +13251,7 @@ Object {
     "result": Array [
       Object {
         "metric": Object {
-          "freq": "4",
+          "freq": "0.5",
           "service_name": "unknown",
           "test_id": "TEST_ID",
         },
@@ -13260,6 +13260,15 @@ Object {
             0,
             "0.200000",
           ],
+        ],
+      },
+      Object {
+        "metric": Object {
+          "freq": "4",
+          "service_name": "unknown",
+          "test_id": "TEST_ID",
+        },
+        "values": Array [
           Array [
             2,
             "0.200000",
@@ -200727,7 +200736,7 @@ Object {
     "result": Array [
       Object {
         "metric": Object {
-          "freq": "4",
+          "freq": "0.5",
           "service_name": "unknown",
           "test_id": "TEST_ID",
         },
@@ -200736,15 +200745,6 @@ Object {
             0,
             "0.200000",
           ],
-        ],
-      },
-      Object {
-        "metric": Object {
-          "freq": "0.5",
-          "service_name": "unknown",
-          "test_id": "TEST_ID",
-        },
-        "values": Array [
           Array [
             2,
             "1.000000",
